@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#00237C">
+<title>Planificación LinkedIn — Banco Macro</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- Firebase loading overlay -->
+<div class="fb-loading" id="fb-loading">
+  <div class="fb-spinner"></div>
+  <div class="fb-loading-text">Conectando...</div>
+</div>
+
+<div id="login-screen">
+  <div class="login-wrap">
+    <div class="login-logo-area">
+      <img src="logo-macro.png" alt="Banco Macro" style="height:52px;width:auto;display:block;margin:0 auto">
+      <div class="login-tagline">Planificación LinkedIn</div>
+    </div>
+    <div class="login-card">
+      <div class="login-title">¡Hola!</div>
+      <div class="login-sub">Ingresá tus credenciales para continuar</div>
+      <div class="f-group"><label class="f-label" for="login-user">Usuario</label><input class="f-input" type="text" id="login-user" placeholder="tu.usuario" autocomplete="username"/></div>
+      <div class="f-group"><label class="f-label" for="login-pass">Contraseña</label><input class="f-input" type="password" id="login-pass" placeholder="••••••••" autocomplete="current-password"/></div>
+      <button class="btn-login" onclick="doLogin()">Ingresar</button>
+      <div class="login-error" id="login-error">Usuario o contraseña incorrectos.</div>
+    </div>
+  </div>
+</div>
+
+<div id="app">
+  <div class="topbar">
+    <div class="tb-logo">
+      <img src="logo-macro.png" alt="Banco Macro" style="height:26px;width:auto;display:block">
+    </div>
+    <div class="tb-divider"></div>
+    <span class="tb-subtitle">Planificación LinkedIn<span class="sync-dot" id="sync-dot" title="Conectado a Firebase"></span></span>
+    <div class="tb-tabs">
+      <button class="tb-tab active" onclick="switchView('board')"><span class="tb-tab-icon">▦</span><span class="tb-tab-label">Tablero</span></button>
+      <button class="tb-tab" onclick="switchView('calendar')"><span class="tb-tab-icon">◫</span><span class="tb-tab-label">Calendario</span></button>
+      <button class="tb-tab" onclick="switchView('freq')"><span class="tb-tab-icon">▤</span><span class="tb-tab-label">Frecuencia</span></button>
+      <button class="tb-tab" onclick="switchView('archivo')"><span class="tb-tab-icon">🗂</span><span class="tb-tab-label">Archivo</span></button>
+      <button class="tb-tab" onclick="switchView('ia')"><span class="tb-tab-icon">✦</span><span class="tb-tab-label">IA</span></button>
+    </div>
+    <div class="tb-right">
+      <button class="btn-new" onclick="openNewModal()">+ Nueva pieza</button>
+      <button class="notif-btn" onclick="toggleNotifPanel()" id="notif-btn">🔔<div class="notif-dot" id="notif-dot"></div></button>
+      <button class="btn-admin" id="btn-admin" onclick="toggleAdminPanel()" style="display:none">⚙ Usuarios</button>
+      <div class="user-pill"><div class="user-av" id="topbar-avatar">JU</div><span class="user-name" id="topbar-username">Juan</span></div>
+      <button class="btn-logout" onclick="doLogout()">Salir</button>
+    </div>
+  </div>
+
+  <div class="notif-panel" id="notif-panel">
+    <div class="notif-ph"><span class="notif-pt">Notificaciones</span><button class="notif-clear" onclick="clearNotifs()">Marcar todo leído</button></div>
+    <div class="notif-list" id="notif-list"></div>
+  </div>
+  <div class="admin-panel" id="admin-panel">
+    <div class="admin-ph"><div><div class="admin-pt">Gestión de usuarios</div><div class="admin-ps">Nombres, contraseñas y columnas</div></div><button class="admin-close" onclick="document.getElementById('admin-panel').classList.remove('open')">✕</button></div>
+    <div class="admin-body" id="admin-body"></div>
+  </div>
+
+  <div class="filters-bar" id="filters-bar" style="display:none">
+    <span class="filter-label">Filtrar:</span>
+    <select class="filter-select" id="f-canal" onchange="applyFilters()"><option value="">Todos los perfiles</option><option value="macro">Macro</option><option value="parma">Parma</option><option value="comite">Comité Directivo</option></select>
+    <select class="filter-select" id="f-pilar" onchange="applyFilters()"><option value="">Todos los pilares</option><option value="liderazgo">Liderazgo</option><option value="cultura">Cultura y equipo</option><option value="marca_emp">Marca empleadora</option><option value="actualidad">Actualidad del sector</option><option value="logros">Logros y resultados</option></select>
+    <select class="filter-select" id="f-persona" onchange="applyFilters()"><option value="">Todo el equipo</option></select>
+    <div class="filters-stats" id="filters-stats"></div>
+  </div>
+  <div class="gap-alert" id="gap-alert"><span>⚠</span><span id="gap-alert-text"></span></div>
+
+<div class="alert-banner" id="alert-banner">
+  <div class="alert-banner-header" onclick="toggleAlertBanner()">
+    <div class="alert-banner-title">
+      <span>⚡</span>
+      <span>Alertas del equipo</span>
+      <span class="alert-banner-count" id="alert-count">0</span>
+    </div>
+    <span class="alert-banner-toggle" id="alert-banner-toggle">▾</span>
+  </div>
+  <div class="alert-banner-body" id="alert-banner-body">
+    <div id="alert-items-list"></div>
+    <div class="alert-ia-wrap">
+      <button class="alert-ia-btn" id="alert-ia-btn" onclick="iaAlertas()">✦ Analizar con IA y sugerir acciones</button>
+      <div class="alert-ia-result" id="alert-ia-result"></div>
+    </div>
+  </div>
+</div>
+
+  <div id="view-board" class="active"><div class="board" id="board"></div></div>
+
+  <div id="view-calendar">
+    <div class="cal-subbar">
+      <button class="cal-mode-btn active" id="cal-mode-month" onclick="setCalMode('month')">Vista mes</button>
+      <button class="cal-mode-btn" id="cal-mode-week" onclick="setCalMode('week')">Vista semana</button>
+      <div class="cal-subbar-sep"></div>
+      <select class="cal-canal-filter" id="cal-canal-filter" onchange="renderCalendar()">
+        <option value="">Todos los perfiles</option>
+        <option value="macro">Macro</option>
+        <option value="parma">Parma</option>
+        <option value="comite">Comité Directivo</option>
+      </select>
+      <select class="cal-canal-filter" id="cal-pilar-filter" onchange="renderCalendar()">
+        <option value="">Todos los pilares</option>
+        <option value="liderazgo">Liderazgo</option>
+        <option value="cultura">Cultura y equipo</option>
+        <option value="marca_emp">Marca empleadora</option>
+        <option value="actualidad">Actualidad del sector</option>
+        <option value="logros">Logros y resultados</option>
+      </select>
+      <div class="cal-search-wrap">
+        <input type="text" id="cal-search" class="cal-search-input" placeholder="🔍 Buscar pieza..." oninput="renderCalendar()"/>
+      </div>
+    </div>
+    <div class="cal-content">
+      <div class="cal-nav-bar">
+        <button class="cal-nav-btn" onclick="calPrev()">‹</button>
+        <button class="cal-nav-btn" onclick="calNext()">›</button>
+        <span class="cal-period-label" id="cal-period-label"></span>
+        <button class="cal-nav-txt" onclick="calToday()">Hoy</button>
+        <div class="cal-legend">
+          <div class="leg"><div class="leg-dot" style="background:#0039E3"></div>Macro</div>
+          <div class="leg"><div class="leg-dot" style="background:#00A99D"></div>Parma</div>
+          <div class="leg"><div class="leg-dot" style="background:#8E24AA"></div>Comité</div>
+          <div class="leg"><div class="leg-dot" style="background:#F57F17;opacity:0.8"></div>Sin pub.</div>
+        </div>
+      </div>
+      <div id="cal-body"></div>
+    </div>
+  </div>
+
+  <div id="view-freq">
+    <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap">
+      <div><div class="freq-title">Frecuencia por pilar</div><div class="freq-sub">Balance editorial — pilares sin cobertura o sobreexplotados</div></div>
+      <div class="freq-month-sel"><button class="cal-nav-btn" onclick="freqPrev()">‹</button><span id="freq-label" style="font-size:14px;font-weight:700;color:var(--app-text);min-width:130px;text-align:center"></span><button class="cal-nav-btn" onclick="freqNext()">›</button></div>
+    </div>
+    <div class="freq-summary" id="freq-summary"></div>
+    <div class="freq-grid" id="freq-grid"></div>
+  </div>
+
+<div id="view-archivo">
+  <div style="padding:20px 24px 8px;display:flex;align-items:center;justify-content:space-between">
+    <div>
+      <div style="font-size:22px;font-weight:800;color:var(--app-text);letter-spacing:-0.6px">🗂 Archivo</div>
+      <div style="font-size:13px;color:var(--app-text-3);margin-top:3px">Piezas publicadas de meses anteriores</div>
+    </div>
+  </div>
+  <div id="archivo-body" style="padding:0 24px 28px;overflow-y:auto;flex:1"></div>
+</div>
+
+<div id="view-ia">
+  <div class="ia-header">
+    <div>
+      <div class="ia-title">✦ Análisis con IA</div>
+      <div class="ia-sub">La IA analiza tu calendario editorial de LinkedIn y genera insights automáticos</div>
+    </div>
+    <div class="ia-month-sel">
+      <button class="cal-nav-btn" onclick="iaPrevMonth()">‹</button>
+      <span id="ia-month-label" style="font-size:14px;font-weight:700;color:var(--app-text);min-width:130px;text-align:center"></span>
+      <button class="cal-nav-btn" onclick="iaNextMonth()">›</button>
+    </div>
+  </div>
+  <div class="ia-cards">
+    <!-- Card 1: Resumen -->
+    <div class="ia-card">
+      <div class="ia-card-header">
+        <div class="ia-card-icon">📊</div>
+        <div>
+          <div class="ia-card-title">Resumen del mes</div>
+          <div class="ia-card-desc">Estado general del calendario: cobertura por pilar, perfiles y equipo</div>
+        </div>
+      </div>
+      <button class="ia-btn" id="btn-resumen" onclick="iaResumen()">Generar resumen</button>
+      <div class="ia-result" id="result-resumen">
+        <div class="ia-result-header">
+          <span class="ia-result-label">Resumen editorial</span>
+          <button class="ia-copy-btn" onclick="iaCopy('result-resumen')">Copiar</button>
+        </div>
+        <div class="ia-result-body" id="body-resumen"></div>
+      </div>
+    </div>
+    <!-- Card 2: Sugerencias -->
+    <div class="ia-card">
+      <div class="ia-card-header">
+        <div class="ia-card-icon">💡</div>
+        <div>
+          <div class="ia-card-title">Sugerencias de contenido</div>
+          <div class="ia-card-desc">Ideas concretas para cubrir pilares con poca presencia</div>
+        </div>
+      </div>
+      <button class="ia-btn" id="btn-sugerencias" onclick="iaSugerencias()">Generar sugerencias</button>
+      <div class="ia-result" id="result-sugerencias">
+        <div class="ia-result-header">
+          <span class="ia-result-label">Ideas de contenido</span>
+          <button class="ia-copy-btn" onclick="iaCopy('result-sugerencias')">Copiar</button>
+        </div>
+        <div class="ia-result-body" id="body-sugerencias"></div>
+      </div>
+    </div>
+    <!-- Card 3: Reporte ejecutivo -->
+    <div class="ia-card">
+      <div class="ia-card-header">
+        <div class="ia-card-icon">📋</div>
+        <div>
+          <div class="ia-card-title">Reporte ejecutivo</div>
+          <div class="ia-card-desc">Reporte listo para compartir con el equipo o dirección</div>
+        </div>
+      </div>
+      <button class="ia-btn" id="btn-reporte" onclick="iaReporte()">Generar reporte</button>
+      <div class="ia-result" id="result-reporte">
+        <div class="ia-result-header">
+          <span class="ia-result-label">Reporte ejecutivo</span>
+          <button class="ia-copy-btn" onclick="iaCopy('result-reporte')">Copiar</button>
+        </div>
+        <div class="ia-result-body" id="body-reporte"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-detail" onclick="closeDetailModal(event)"><div class="modal" id="modal-detail-content"></div></div>
+
+<div class="modal-overlay" id="modal-new" onclick="closeNewModal(event)">
+  <div class="modal modal-new-compact">
+    <div class="modal-header">
+      <div class="modal-title-wrap">
+        <div class="modal-title">Nueva pieza</div>
+        <div style="font-size:11px;color:var(--app-text-3);margin-top:2px">Campos obligatorios marcados con <span style="color:var(--red-text)">*</span></div>
+      </div>
+      <button class="modal-close" onclick="document.getElementById('modal-new').classList.remove('open')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="new-form">
+
+        <!-- OBLIGATORIOS -->
+        <div class="nf-required-section">
+
+          <div>
+            <label class="modal-field-label">Título <span class="nf-required-star">*</span></label>
+            <input type="text" id="nf-title" placeholder="Ej: Post liderazgo agosto" style="margin-top:6px"/>
+          </div>
+
+          <div>
+            <label class="modal-field-label">Perfil(es) <span class="nf-required-star">*</span></label>
+            <div class="multi-check-grid" id="nf-canal-opts"></div>
+          </div>
+
+          <div>
+            <label class="modal-field-label">Formato(s) <span class="nf-required-star">*</span></label>
+            <div class="multi-check-grid" id="nf-format-opts"></div>
+          </div>
+
+          <div class="new-form-row">
+            <div>
+              <label class="modal-field-label">Boceto <span class="nf-required-star">*</span></label>
+              <input type="date" id="nf-boceto" style="margin-top:6px"/>
+            </div>
+            <div>
+              <label class="modal-field-label">Publicación <span class="nf-required-star">*</span></label>
+              <input type="date" id="nf-pub" style="margin-top:6px"/>
+            </div>
+          </div>
+
+          <div class="new-form-row">
+            <div>
+              <label class="modal-field-label">Pilar <span class="nf-required-star">*</span></label>
+              <select id="nf-pilar" style="margin-top:6px">
+                <option value="liderazgo">Liderazgo</option>
+                <option value="cultura">Cultura y equipo</option>
+                <option value="marca_emp">Marca empleadora</option>
+                <option value="actualidad">Actualidad del sector</option>
+                <option value="logros">Logros y resultados</option>
+              </select>
+            </div>
+            <div>
+              <label class="modal-field-label">Estado inicial</label>
+              <select id="nf-status" style="margin-top:6px">
+                <option value="briefing">Briefing</option>
+                <option value="producción">Producción</option>
+              </select>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- TOGGLE OPCIONALES -->
+        <button class="nf-optional-toggle" id="nf-optional-toggle" onclick="toggleNfOptional()" type="button">
+          <span class="nf-optional-toggle-icon" id="nf-optional-icon">▸</span>
+          <span>Más detalles</span>
+          <span class="nf-optional-badge" id="nf-optional-badge" style="display:none"></span>
+        </button>
+
+        <!-- OPCIONALES -->
+        <div class="nf-optional-section" id="nf-optional-section">
+
+          <div>
+            <label class="modal-field-label">Asignado a</label>
+            <div class="multi-persona-wrap" id="nf-persona-wrap" style="margin-top:6px"></div>
+          </div>
+
+          <div>
+            <label class="modal-field-label">Brief</label>
+            <textarea id="nf-brief" placeholder="Objetivo, contexto y referencias de la pieza..." style="margin-top:6px"></textarea>
+          </div>
+
+          <div>
+            <label class="modal-field-label">Copy / info de contenido</label>
+            <textarea id="nf-copy" placeholder="Texto del post, hashtags..." style="margin-top:6px"></textarea>
+          </div>
+
+          <div>
+            <label class="modal-field-label">Link Drive</label>
+            <input type="url" id="nf-link" placeholder="https://drive.google.com/..." style="margin-top:6px"/>
+          </div>
+
+          <div>
+            <label class="modal-field-label">Comentarios iniciales</label>
+            <textarea id="nf-comments" style="min-height:60px;margin-top:6px" placeholder="Indicaciones internas..."></textarea>
+          </div>
+
+        </div>
+
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-cancel-discard" onclick="document.getElementById('modal-new').classList.remove('open')">✕ Descartar</button>
+      <button class="btn-primary" onclick="saveNewCard()">✓ Guardar pieza</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- POPUP OVERLAY -->
+<div class="popup-overlay" id="popup-overlay">
+  <div class="popup-card">
+    <div class="popup-icon" id="popup-icon">💬</div>
+    <div class="popup-content">
+      <div class="popup-title" id="popup-title">Mensaje de Juan</div>
+      <div class="popup-msg" id="popup-msg"></div>
+      <div class="popup-sub" id="popup-sub"></div>
+      <a class="popup-link" id="popup-link" href="#" target="_blank" style="display:none">↗ Abrir en Drive</a>
+      <div class="popup-actions" id="popup-actions"></div>
+    </div>
+    <button class="popup-close" onclick="closePopup()">✕</button>
+  </div>
+</div>
+
+<div class="toast-container" id="toast-container"></div>
+
+</div>
+
+</body>
+
+<!-- Firebase SDKs (local) -->
+<script src="firebase-app.js"></script>
+<script src="firebase-firestore.js"></script>
+<!-- App -->
+<script src="app.js"></script>
+
+</html>
