@@ -6,12 +6,12 @@
 // activá Firestore, y reemplazá estos valores por los de tu proyecto real
 // antes de deployar. Los valores de abajo son placeholders y NO van a andar.
 const firebaseConfig = {
-  apiKey: "REEMPLAZAR_CON_TU_API_KEY",
-  authDomain: "REEMPLAZAR.firebaseapp.com",
-  projectId: "REEMPLAZAR",
-  storageBucket: "REEMPLAZAR.firebasestorage.app",
-  messagingSenderId: "REEMPLAZAR",
-  appId: "REEMPLAZAR"
+  apiKey: "AIzaSyBa9NNChd6EFBrHhQ7xVUz1ht_ju3hboAk",
+  authDomain: "linkedin-macro.firebaseapp.com",
+  projectId: "linkedin-macro",
+  storageBucket: "linkedin-macro.firebasestorage.app",
+  messagingSenderId: "731594359510",
+  appId: "1:731594359510:web:20289d874dc15028c93f77"
 };
 firebase.initializeApp(firebaseConfig);
 const db = firebase.firestore();
